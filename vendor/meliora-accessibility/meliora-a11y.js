@@ -1,12 +1,12 @@
-/*! Meliora Accessibility 1.1.0 — https://github.com/melioradev/meliora-accessibility
-    Made by Meliora Novotech Ltd (https://melioranovotech.com). License: MIT with visible attribution, see LICENSE.
+/*! Meliora Accessibility 1.2.0 — https://github.com/melioradev/meliora-accessibility
+    Made by Meliora (https://melioranovotech.com). License: MIT with visible attribution, see LICENSE.
     One-file build of src/ — don't edit; run `node scripts/build.mjs`. */
 /* One-file install: settings from this script tag's data- attributes, and the stylesheet that sits next to this file.
      <script src="…/dist/meliora-a11y.min.js" data-statement="/accessibility/" data-statement-he="/accessibility/he/"></script>
    window.MelioraA11yConfig, when the page sets it, wins over the attributes. data-css="none": load the CSS yourself. */
 (() => {
   const script = document.currentScript;
-  if (!script) return;
+  if (!script || window.MelioraA11yState) return; // no script tag of its own, or already loaded on this page
   const data = script.dataset;
   const config = window.MelioraA11yConfig = window.MelioraA11yConfig || {};
   if (!('statementUrl' in config)) {
@@ -32,6 +32,7 @@
 /* Settings — applied before first paint.
    Loaded synchronously in <head> so the page never flashes without the visitor's settings. */
 (() => {
+  if (window.MelioraA11yState) return; // already loaded on this page
   const KEY = 'meliora.a11y';
   const SCALES = [1, 1.25, 1.5, 1.75, 2];
   const html = document.documentElement;
@@ -55,19 +56,41 @@
     pos: s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) ? {x: Math.min(1, Math.max(0, s.pos.x)), y: Math.min(1, Math.max(0, s.pos.y))} : null,
   };
 
+  // Text size. A site can size its text with var(--a11y-text-scale) itself. On any other site, <html> gets a font size
+  // here: the one the site gives it, times the scale. `inline` holds that size, and the inline size it replaced.
+  let inline = null;
+  function applyScale(scale) {
+    const {style} = html;
+    if (inline && style.fontSize === inline.ours) style.fontSize = inline.theirs;
+    inline = null;
+    const sizesAt = value => {
+      style.setProperty('--a11y-text-scale', String(value));
+      return [html, document.body || html].map(el => getComputedStyle(el).fontSize);
+    };
+    if (scale !== 1) {
+      const {transition, fontSize: theirs} = style;
+      style.transition = 'none'; // measure the size itself, not a step on the way to it
+      const normal = sizesAt(1);
+      if (String(sizesAt(scale)) === String(normal)) { style.fontSize = `${parseFloat(normal[0]) * scale}px`; inline = {ours: style.fontSize, theirs}; }
+      style.transition = transition;
+    }
+    style.setProperty('--a11y-text-scale', String(scale));
+  }
+
   function apply(next) {
     html.classList.toggle('a11y-focus', next.focus);
     html.classList.toggle('a11y-contrast', next.contrast);
     html.classList.toggle('a11y-motion-off', next.motion);
     html.classList.toggle('a11y-links', next.links);
-    html.style.setProperty('--a11y-text-scale', String(next.scale));
+    applyScale(next.scale);
   }
   apply(state);
   window.MelioraA11yState = {KEY, SCALES, state, apply};
 })();
 
 /*! Meliora Accessibility — https://github.com/melioradev/meliora-accessibility — MIT with visible attribution, see LICENSE. */
-/* Accessibility menu strings. All non-English strings must be checked by a native speaker before launch.
+/* Accessibility menu strings. Corrections from native speakers are welcome.
+   `buttonHiddenNoLink` is for pages without an element that opens the menu ([data-a11y-open]).
    `order` is the list shown in the language menu: English first (the default), then A–Z by English name. */
 window.MelioraA11yI18n = {
   order: ['en', 'ar', 'zh', 'fr', 'de', 'he', 'it', 'ru', 'es', 'uk'],
@@ -87,6 +110,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'You can drag the accessibility button anywhere on the screen, or focus it and use the arrow keys.',
     hideButton: 'Hide accessibility button',
     buttonHidden: 'Accessibility button hidden. Press Alt+0, or use the accessibility link in the footer, to open the menu.',
+    buttonHiddenNoLink: 'Accessibility button hidden. Press Alt+0 to open the menu.',
     lmHeader: 'Site header', lmNav: 'Navigation', lmMain: 'Main content', lmFooter: 'Footer',
   },
   ar: {
@@ -105,6 +129,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'يمكنك سحب زر إمكانية الوصول إلى أي مكان على الشاشة، أو التركيز عليه واستخدام مفاتيح الأسهم.',
     hideButton: 'إخفاء زر إمكانية الوصول',
     buttonHidden: 'تم إخفاء زر إمكانية الوصول. لفتح القائمة، اضغط Alt+0 أو استخدم رابط إمكانية الوصول في أسفل الصفحة.',
+    buttonHiddenNoLink: 'تم إخفاء زر إمكانية الوصول. لفتح القائمة، اضغط Alt+0.',
     lmHeader: 'رأس الموقع', lmNav: 'التنقل', lmMain: 'المحتوى الرئيسي', lmFooter: 'تذييل الصفحة',
   },
   zh: {
@@ -123,6 +148,7 @@ window.MelioraA11yI18n = {
     moveHelp: '您可以将无障碍按钮拖动到屏幕上的任意位置，也可以聚焦该按钮后使用方向键移动。',
     hideButton: '隐藏无障碍按钮',
     buttonHidden: '无障碍按钮已隐藏。要打开菜单，请按 Alt+0，或使用页面底部的无障碍链接。',
+    buttonHiddenNoLink: '无障碍按钮已隐藏。要打开菜单，请按 Alt+0。',
     lmHeader: '网站页眉', lmNav: '导航', lmMain: '主要内容', lmFooter: '页脚',
   },
   fr: {
@@ -141,6 +167,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'Vous pouvez faire glisser le bouton d’accessibilité n’importe où sur l’écran, ou le sélectionner et utiliser les touches fléchées.',
     hideButton: 'Masquer le bouton d’accessibilité',
     buttonHidden: 'Bouton d’accessibilité masqué. Pour ouvrir le menu, appuyez sur Alt+0 ou utilisez le lien d’accessibilité en bas de page.',
+    buttonHiddenNoLink: 'Bouton d’accessibilité masqué. Pour ouvrir le menu, appuyez sur Alt+0.',
     lmHeader: 'En-tête du site', lmNav: 'Navigation', lmMain: 'Contenu principal', lmFooter: 'Pied de page',
   },
   de: {
@@ -159,6 +186,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'Sie können die Schaltfläche für Barrierefreiheit an eine beliebige Stelle ziehen oder sie fokussieren und mit den Pfeiltasten verschieben.',
     hideButton: 'Schaltfläche für Barrierefreiheit ausblenden',
     buttonHidden: 'Schaltfläche ausgeblendet. Drücken Sie Alt+0 oder nutzen Sie den Link zur Barrierefreiheit in der Fußzeile, um das Menü zu öffnen.',
+    buttonHiddenNoLink: 'Schaltfläche ausgeblendet. Drücken Sie Alt+0, um das Menü zu öffnen.',
     lmHeader: 'Kopfbereich', lmNav: 'Navigation', lmMain: 'Hauptinhalt', lmFooter: 'Fußzeile',
   },
   he: {
@@ -177,6 +205,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'ניתן לגרור את כפתור הנגישות לכל מקום במסך, או להעביר אליו את המיקוד ולהשתמש במקשי החצים.',
     hideButton: 'הסתרת כפתור הנגישות',
     buttonHidden: 'כפתור הנגישות הוסתר. כדי לפתוח את התפריט, לחצו Alt+0 או השתמשו בקישור הנגישות בתחתית העמוד.',
+    buttonHiddenNoLink: 'כפתור הנגישות הוסתר. כדי לפתוח את התפריט, לחצו Alt+0.',
     lmHeader: 'כותרת האתר', lmNav: 'ניווט', lmMain: 'תוכן ראשי', lmFooter: 'כותרת תחתונה',
   },
   it: {
@@ -195,6 +224,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'Puoi trascinare il pulsante di accessibilità in qualsiasi punto dello schermo, oppure selezionarlo e usare i tasti freccia.',
     hideButton: 'Nascondi il pulsante di accessibilità',
     buttonHidden: 'Pulsante di accessibilità nascosto. Per aprire il menu, premi Alt+0 o usa il link di accessibilità in fondo alla pagina.',
+    buttonHiddenNoLink: 'Pulsante di accessibilità nascosto. Per aprire il menu, premi Alt+0.',
     lmHeader: 'Intestazione del sito', lmNav: 'Navigazione', lmMain: 'Contenuto principale', lmFooter: 'Piè di pagina',
   },
   ru: {
@@ -213,6 +243,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'Кнопку доступности можно перетащить в любое место экрана или выбрать её и перемещать клавишами со стрелками.',
     hideButton: 'Скрыть кнопку доступности',
     buttonHidden: 'Кнопка доступности скрыта. Чтобы открыть меню, нажмите Alt+0 или воспользуйтесь ссылкой о доступности внизу страницы.',
+    buttonHiddenNoLink: 'Кнопка доступности скрыта. Чтобы открыть меню, нажмите Alt+0.',
     lmHeader: 'Шапка сайта', lmNav: 'Навигация', lmMain: 'Основное содержание', lmFooter: 'Подвал сайта',
   },
   es: {
@@ -231,6 +262,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'Puede arrastrar el botón de accesibilidad a cualquier lugar de la pantalla, o seleccionarlo y usar las teclas de flecha.',
     hideButton: 'Ocultar el botón de accesibilidad',
     buttonHidden: 'Botón de accesibilidad oculto. Para abrir el menú, pulse Alt+0 o use el enlace de accesibilidad al pie de la página.',
+    buttonHiddenNoLink: 'Botón de accesibilidad oculto. Para abrir el menú, pulse Alt+0.',
     lmHeader: 'Encabezado del sitio', lmNav: 'Navegación', lmMain: 'Contenido principal', lmFooter: 'Pie de página',
   },
   uk: {
@@ -249,6 +281,7 @@ window.MelioraA11yI18n = {
     moveHelp: 'Кнопку доступності можна перетягнути в будь-яке місце екрана або вибрати її та переміщувати клавішами зі стрілками.',
     hideButton: 'Приховати кнопку доступності',
     buttonHidden: 'Кнопку доступності приховано. Щоб відкрити меню, натисніть Alt+0 або скористайтеся посиланням про доступність унизу сторінки.',
+    buttonHiddenNoLink: 'Кнопку доступності приховано. Щоб відкрити меню, натисніть Alt+0.',
     lmHeader: 'Шапка сайту', lmNav: 'Навігація', lmMain: 'Основний вміст', lmFooter: 'Підвал сайту',
   },
 };
@@ -256,8 +289,8 @@ window.MelioraA11yI18n = {
 (() => {
   const start = () => {
 /*! Meliora Accessibility — https://github.com/melioradev/meliora-accessibility
-    Made by Meliora Novotech Ltd (https://melioranovotech.com). License: MIT with visible attribution. The
-    "Made by Meliora Novotech Ltd" credit in the panel must stay. See LICENSE.
+    Made by Meliora (https://melioranovotech.com). License: MIT with visible attribution. The "Made by Meliora"
+    credit in the panel, with its link, must stay. See LICENSE.
 
    Settings are applied before first paint by meliora-a11y-boot.js; this file builds the button and the panel.
    Optional configuration, set before this script loads:
@@ -272,19 +305,18 @@ window.MelioraA11yI18n = {
 (() => {
   const I18N = window.MelioraA11yI18n;
   const S = window.MelioraA11yState;
-  if (!I18N || !S) return;
+  if (!I18N || !S || window.MelioraA11y) return; // already on this page: one button, one menu
   const {state, apply, KEY, SCALES} = S;
   const LANGS = I18N.order; // English first (the default), then A–Z by English name
   let lang = LANGS.includes(state.lang) ? state.lang : 'en';
   const t = key => (I18N[lang] && I18N[lang][key]) ?? I18N.en[key];
   const save = () => {
     const {openerDisabled, ...rest} = state; // drop the older setting name
-    try { localStorage.setItem(KEY, JSON.stringify(rest)); } catch { /* settings last for this visit only */ }
+    try { localStorage.setItem(KEY, JSON.stringify(rest)); } catch { /* settings last for this page only */ }
   };
   const HIDDEN_KEY = 'meliora.a11y.hidden';
-  const hasMedia = () => Boolean(document.querySelector('video, audio'));
+  const hasMedia = () => Boolean(document.querySelector('video'));
   const CONFIG = window.MelioraA11yConfig || {};
-  const REPO_URL = 'https://github.com/melioradev/meliora-accessibility';
   const SITE_URL = 'https://melioranovotech.com';
   // Accessibility statement link: a URL, or a URL per menu language with a `default`. None = no statement button.
   const statementHref = () => {
@@ -335,13 +367,10 @@ window.MelioraA11yI18n = {
   hideButton.type = 'button';
   hideButton.className = 'a11y-hide';
   fab.append(trigger, hideButton);
-  const skip = document.querySelector(CONFIG.insertAfter || '.skip, .skip-link, a[href="#main"], a[href="#content"]');
-  if (skip) skip.after(fab); else document.body.prepend(fab);
   // Short visible confirmation for changes made with the panel closed; also a live region.
   const toast = document.createElement('p');
   toast.className = 'a11y-toast';
   toast.setAttribute('role', 'status');
-  document.body.append(toast);
   try { fab.hidden = sessionStorage.getItem(HIDDEN_KEY) === '1'; } catch { /* ignore */ }
 
   /* ---------- panel ---------- */
@@ -354,7 +383,19 @@ window.MelioraA11yI18n = {
   live.className = 'a11y-sr';
   live.setAttribute('aria-live', 'polite');
   dialog.append(content, live);
-  document.body.append(dialog);
+
+  /* ---------- on the page ---------- */
+  let home = null; // what the button was put after or into
+  function mount() {
+    if (!fab.isConnected) {
+      const skip = document.querySelector(CONFIG.insertAfter || '.skip, .skip-link, a[href="#main"], a[href="#content"]');
+      if (skip) skip.after(fab); else document.body.prepend(fab);
+      home = skip || document.body;
+    }
+    if (!toast.isConnected) document.body.append(toast);
+    if (!dialog.isConnected) { dialog.close(); document.body.append(dialog); }
+  }
+  mount();
 
   let outlineOpen = false;
   let helpOpen = false;
@@ -401,7 +442,7 @@ window.MelioraA11yI18n = {
           <span class="a11y-stepper" role="group" aria-labelledby="a11y-size-label">
             <button type="button" class="a11y-nav" data-size="-1" aria-label="${esc(t('textSmaller'))}" title="${esc(t('textSmaller'))} (−)" aria-keyshortcuts="- Shift+-"${atMin ? ' aria-disabled="true"' : ''}>${ICONS.minus}</button>
             <span class="a11y-size-value">${pct()}</span>
-            <button type="button" class="a11y-nav" data-size="1" aria-label="${esc(t('textLarger'))}" title="${esc(t('textLarger'))} (+)" aria-keyshortcuts="+ Shift++"${atMax ? ' aria-disabled="true"' : ''}>${ICONS.plus}</button>
+            <button type="button" class="a11y-nav" data-size="1" aria-label="${esc(t('textLarger'))}" title="${esc(t('textLarger'))} (+)" aria-keyshortcuts="Plus Shift+Plus"${atMax ? ' aria-disabled="true"' : ''}>${ICONS.plus}</button>
           </span>
         </li>
         ${toggleRow(3)}${toggleRow(4)}${toggleRow(5)}${toggleRow(6)}
@@ -416,7 +457,7 @@ window.MelioraA11yI18n = {
         <ul>${t('help').map(line => `<li>${esc(line)}</li>`).join('')}<li>${esc(t('srTip'))}</li><li>${esc(t('moveHelp'))}</li></ul>
         <label class="a11y-check"><input type="checkbox" id="a11y-shortcuts-off"${state.shortcutsOff ? ' checked' : ''}> ${esc(t('disableShortcuts'))}</label>
       </details>
-      <p class="a11y-credit">${esc(t('madeBy')).replace('{name}', `<a href="${REPO_URL}" rel="noopener">Meliora Novotech Ltd</a>`)} · <a href="${SITE_URL}" rel="noopener">melioranovotech.com</a></p>`;
+      <p class="a11y-credit">${esc(t('madeBy')).replace('{name}', `<a href="${SITE_URL}" lang="en" rel="noopener">Meliora</a>`)}</p>`;
     if (outlineOpen) fillOutline();
   }
 
@@ -431,21 +472,25 @@ window.MelioraA11yI18n = {
     landmark('header, [role="banner"]', 'lmHeader');
     landmark('nav, [role="navigation"]', 'lmNav');
     landmark('main, [role="main"]', 'lmMain');
-    const main = document.querySelector('main');
-    if (main) main.querySelectorAll('h1, h2, h3').forEach(h => {
+    // A page without a main landmark: every heading in it.
+    (document.querySelector('main, [role="main"]') || document.body).querySelectorAll('h1, h2, h3').forEach(h => {
       if (h.closest('dialog') || !h.getClientRects().length) return;
-      entries.push({el: h, text: h.innerText.replace(/\s+/g, ' ').trim(), level: Number(h.tagName[1])});
+      const text = h.innerText.replace(/\s+/g, ' ').trim() || h.getAttribute('aria-label') || h.querySelector('img[alt]')?.alt;
+      if (text) entries.push({el: h, text, level: Number(h.tagName[1])});
     });
     landmark('footer, [role="contentinfo"]', 'lmFooter');
     list.innerHTML = entries.map((entry, i) => `<li class="lvl-${entry.level}"><a href="#" data-outline="${i}">${esc(entry.text)}</a></li>`).join('');
     entries.forEach((entry, i) => outlineTargets.set(String(i), entry.el));
   }
 
+  function focusOn(el) {
+    if (!el.matches('a[href], button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
+    el.focus({preventScroll: true});
+  }
   function goTo(el) {
     dialog.close();
-    if (!el.matches('a[href], button, input, select, textarea, [tabindex]')) el.setAttribute('tabindex', '-1');
     el.scrollIntoView({block: 'start', behavior: state.motion ? 'auto' : 'smooth'});
-    el.focus({preventScroll: true});
+    focusOn(el);
     opener = null; // focus stays on the chosen destination
   }
 
@@ -461,7 +506,7 @@ window.MelioraA11yI18n = {
     toast.textContent = message;
     toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), Math.max(2500, message.length * 70)); // longer texts stay longer
   }
 
   function refresh(focusSelector) {
@@ -470,11 +515,37 @@ window.MelioraA11yI18n = {
     if (focusSelector) content.querySelector(focusSelector)?.focus();
   }
 
+  // Each video is handled once while an option is on, so a video that is started again, or captions that are changed in
+  // the player, stay as the visitor left them. With the options off, the page's own captions and videos are left alone.
+  let captioned = null, paused = null;
+  const captionTracks = video => [...video.textTracks].filter(track => track.kind === 'captions' || track.kind === 'subtitles');
+  // One track per video: the menu language if the visitor chose one, then the page's language, then the first.
+  function bestTrack(tracks) {
+    for (const code of [state.lang, document.documentElement.lang]) {
+      const base = code && code.toLowerCase().split('-')[0];
+      const match = base && tracks.find(track => track.language.toLowerCase().split('-')[0] === base);
+      if (match) return match;
+    }
+    return tracks[0];
+  }
   function applyMedia() {
-    document.querySelectorAll('video').forEach(video => {
-      for (const track of video.textTracks) if (track.kind === 'captions' || track.kind === 'subtitles') track.mode = state.captions ? 'showing' : 'hidden';
-      if (state.motion && video.autoplay) video.pause();
-    });
+    const videos = document.querySelectorAll('video');
+    if (state.captions) {
+      captioned ??= new WeakSet();
+      for (const video of videos) {
+        const tracks = captionTracks(video);
+        if (!tracks.length || captioned.has(video)) continue;
+        captioned.add(video);
+        if (!tracks.some(track => track.mode === 'showing')) bestTrack(tracks).mode = 'showing';
+      }
+    } else if (captioned) {
+      captioned = null;
+      for (const video of videos) for (const track of captionTracks(video)) if (track.mode === 'showing') track.mode = 'hidden';
+    }
+    if (state.motion) {
+      paused ??= new WeakSet();
+      for (const video of videos) if (video.autoplay && !paused.has(video)) { paused.add(video); video.pause(); }
+    } else paused = null;
   }
 
   /* ---------- word highlight (part of "Highlight focus") ----------
@@ -530,7 +601,20 @@ window.MelioraA11yI18n = {
     window.addEventListener('scroll', clearWord, {passive: true});
   }
 
-  function commit() { apply(state); applyMedia(); save(); if (!state.focus) clearWord(); }
+  /* ---------- Highlight focus: the second color of the ring ----------
+     WebKit (Safari) draws no box-shadow on a form control that has the system's own look. Mark that control, so the
+     stylesheet can use a filter there. A filter also colors the letters of a control you can see through, which would make
+     them unreadable, so only a control with a solid background, or without text, is marked. */
+  function markRing() {
+    const el = document.activeElement;
+    if (!state.focus || !el?.matches('button, input, select, textarea') || matchMedia('(forced-colors: active)').matches) return;
+    const {boxShadow, backgroundColor} = getComputedStyle(el);
+    const fadingIn = el.getAnimations().some(a => a.transitionProperty === 'box-shadow');
+    const solid = !/rgba|transparent|\//.test(backgroundColor) || /^(checkbox|radio|range)$/.test(el.type);
+    el.toggleAttribute('data-a11y-ring', boxShadow === 'none' && !fadingIn && solid);
+  }
+  document.addEventListener('focusin', markRing);
+  function commit() { apply(state); applyMedia(); save(); place(); markRing(); if (!state.focus) clearWord(); }
 
   function resize(delta) {
     const i = SCALES.indexOf(state.scale);
@@ -544,7 +628,7 @@ window.MelioraA11yI18n = {
     if (n === 7) { if (statementHref()) window.location.href = statementHref(); return; }
     if (n === 0) {
       Object.assign(state, {focus: false, contrast: false, motion: false, links: false, captions: false, scale: 1, shortcutsOff: false, pos: null});
-      commit(); place(); refresh('[data-n="0"]'); announce(t('resetDone'));
+      commit(); refresh('[data-n="0"]'); announce(t('resetDone'));
       return;
     }
     if (n === 2) {
@@ -564,7 +648,7 @@ window.MelioraA11yI18n = {
   function open() {
     if (dialog.open) return;
     opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : trigger;
-    if (fab.hidden) { fab.hidden = false; try { sessionStorage.removeItem(HIDDEN_KEY); } catch { /* ignore */ } }
+    if (fab.hidden) { fab.hidden = false; place(); try { sessionStorage.removeItem(HIDDEN_KEY); } catch { /* ignore */ } }
     toast.classList.remove('show');
     render();
     // Open the panel on the same side of the screen as the button.
@@ -639,14 +723,17 @@ window.MelioraA11yI18n = {
     moveTo(r.left + d[0], r.top + d[1]);
     save();
   });
-  window.addEventListener('resize', place);
+  // The size of the window, or a stylesheet that arrives late, can change both the text size and the button's place.
+  const settle = () => { if (state.scale !== 1) apply(state); place(); };
+  window.addEventListener('resize', settle);
+  window.addEventListener('load', settle);
 
   hideButton.addEventListener('click', () => {
     fab.hidden = true;
     try { sessionStorage.setItem(HIDDEN_KEY, '1'); } catch { /* ignore */ }
-    const main = document.querySelector('main');
-    if (main) main.focus({preventScroll: true});
-    announce(t('buttonHidden'));
+    const main = document.querySelector('main, [role="main"]');
+    if (main) focusOn(main);
+    announce(t(document.querySelector('[data-a11y-open]') ? 'buttonHidden' : 'buttonHiddenNoLink'));
   });
 
   trigger.addEventListener('click', () => {
@@ -695,22 +782,30 @@ window.MelioraA11yI18n = {
     if (event.code === 'NumpadSubtract' || event.code === 'Minus' || event.key === '-') return -1;
     return 0;
   };
-  const typing = el => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) && !(el.tagName === 'INPUT' && el.type === 'checkbox');
+  const typing = event => {
+    const el = event.composedPath()[0]; // the field itself, also inside a web component
+    return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) && !(el.tagName === 'INPUT' && el.type === 'checkbox');
+  };
 
   // Inside the panel: plain number, + and − keys, and Up/Down arrows.
   dialog.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.target.tagName === 'SELECT') return;
+    // A key that is held down must not switch an option on and off many times a second: the page would flash.
+    if (event.repeat && event.key === 'Enter' && event.target.closest('button[data-n]')) { event.preventDefault(); return; }
     const n = digit(event.code);
-    if (n !== null && n <= 7) { event.preventDefault(); activate(n); return; }
+    if (event.shiftKey && (n !== null || event.key !== '+')) return; // + needs Shift on many keyboards
+    if (n !== null && n <= 7) { event.preventDefault(); if (!event.repeat) activate(n); return; }
     const delta = sizeKey(event);
-    if (delta) { event.preventDefault(); resize(delta); return; }
+    if (delta) { event.preventDefault(); event.stopPropagation(); resize(delta); return; }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const nav = [...content.querySelectorAll('.a11y-nav')];
+      const down = event.key === 'ArrowDown';
       const index = nav.indexOf(document.activeElement);
-      if (index === -1) return;
+      const atTitle = document.activeElement.id === 'a11y-title'; // where focus starts
+      if (index === -1 && !atTitle) return;
       event.preventDefault();
-      nav[(index + (event.key === 'ArrowDown' ? 1 : -1) + nav.length) % nav.length].focus();
+      nav[atTitle ? (down ? 0 : nav.length - 1) : (index + (down ? 1 : -1) + nav.length) % nav.length].focus();
     }
   });
 
@@ -718,19 +813,38 @@ window.MelioraA11yI18n = {
   document.addEventListener('keydown', event => {
     if (state.shortcutsOff || event.ctrlKey || event.metaKey) return;
     if (event.altKey && !event.shiftKey && digit(event.code) === 0) {
+      if (event.code === 'Numpad0' && typing(event)) return; // Alt+0176 and the like type a character on Windows
       event.preventDefault();
+      if (event.repeat) return;
       if (dialog.open) close(); else open();
       return;
     }
-    if (!event.shiftKey || event.altKey || typing(event.target)) return;
+    if (!event.shiftKey || event.altKey || typing(event)) return;
     const m = /^Digit([0-7])$/.exec(event.code);
-    if (m) { event.preventDefault(); activate(Number(m[1])); return; }
+    if (m) { event.preventDefault(); if (!event.repeat) activate(Number(m[1])); return; }
     const delta = sizeKey(event);
     if (delta) { event.preventDefault(); resize(delta); }
   });
 
+  /* ---------- pages that rebuild themselves ----------
+     Single-page apps can replace the page's content or its whole body, add videos later, or overwrite the classes on
+     <html>. Put the menu and the settings back when they do. A button the site removes by itself stays removed. */
+  const inSync = () => {
+    const {classList, style} = document.documentElement;
+    return classList.contains('a11y-focus') === state.focus && classList.contains('a11y-contrast') === state.contrast
+      && classList.contains('a11y-motion-off') === state.motion && classList.contains('a11y-links') === state.links
+      && style.getPropertyValue('--a11y-text-scale') === String(state.scale);
+  };
+  new MutationObserver(() => {
+    if (!document.body) return;
+    if (!toast.isConnected || !dialog.isConnected || (!fab.isConnected && !home.isConnected)) { mount(); place(); }
+    if (state.captions || state.motion) applyMedia();
+  }).observe(document.documentElement, {childList: true, subtree: true});
+  new MutationObserver(() => { if (!inSync()) apply(state); }).observe(document.documentElement, {attributes: true, attributeFilter: ['class', 'style']});
+
   render();
-  place();
+  settle();
+  markRing();
   applyMedia();
   window.MelioraA11y = {open, close};
 })();

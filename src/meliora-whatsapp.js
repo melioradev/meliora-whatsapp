@@ -1,6 +1,6 @@
 /*! Meliora WhatsApp — https://github.com/melioradev/meliora-whatsapp
-    By Meliora (https://melioranovotech.com). License: MIT with visible attribution. The "By Meliora" credit,
-    with its link, in the "We're away" dialog must stay. See LICENSE.
+    Made by Meliora (https://melioranovotech.com). License: MIT with visible attribution. The "Made by Meliora"
+    credit, with its link, in the "We're away" dialog must stay. See LICENSE.
 
    An accessible WhatsApp chat button: a real link to https://wa.me/<number>?text=… with a proper name, and an
    "outside business hours" mode that says when you'll reply or offers email instead. No third-party script, no
@@ -25,7 +25,7 @@
       replyLater: 'We’ll reply as soon as we’re back.',
       zone: '{time} ({zone})',
       sendAnyway: 'Send a WhatsApp anyway', email: 'Email us', emailInstead: 'Email us instead',
-      close: 'Close', madeBy: 'By {name}',
+      close: 'Close', madeBy: 'Made by {name}',
     },
     he: {
       dir: 'rtl',
