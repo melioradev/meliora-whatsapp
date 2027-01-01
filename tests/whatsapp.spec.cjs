@@ -163,9 +163,9 @@ test('afterHours "email": the dialog offers only email', async ({page}) => {
   await expect(dialog(page).getByRole('link', {name: 'Email us instead'})).toHaveAttribute('href', 'mailto:hello@example.com?subject=From%20the%20site');
 });
 
-test('the credit: a small “By Meliora” at the right, linked to melioranovotech.com, in both languages', async ({page}) => {
+test('the credit: a small “Made by Meliora” at the right, linked to melioranovotech.com, in both languages', async ({page}) => {
   await page.clock.install({time: israel('2026-11-16T18:00:00')});
-  for (const [lang, credit] of [['en', 'By Meliora'], ['he', 'פיתוח Meliora']]) {
+  for (const [lang, credit] of [['en', 'Made by Meliora'], ['he', 'פיתוח Meliora']]) {
     await page.goto(url(PLAIN, HOURS, lang));
     await btn(page).click();
     const line = dialog(page).locator('.mwa-credit');

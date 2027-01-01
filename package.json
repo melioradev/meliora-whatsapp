@@ -38,7 +38,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
     "@playwright/test": "1.64.0",
-    "meliora-accessibility": "1.1.0",
-    "meliora-consent": "0.2.0"
+    "meliora-accessibility": "1.2.0",
+    "meliora-consent": "0.3.0"
   }
 }

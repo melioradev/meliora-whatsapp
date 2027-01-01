@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The credit in the "We're away" dialog reads "Made by Meliora" ("פיתוח Meliora" in Hebrew, as before), with the link on the name. The license and the README say the same.
+- The demo page uses Meliora Accessibility 1.2.0 and Meliora Consent 0.3.0, which show the same credit. New pictures.
+
 ## 0.1.0 — 2026-11-16
 
 First version: project #4 in `PROJECT-IDEAS.md` (melioradev/meliora-landing).

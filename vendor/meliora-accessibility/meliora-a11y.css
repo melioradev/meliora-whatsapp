@@ -1,14 +1,17 @@
 /*! Meliora Accessibility — https://github.com/melioradev/meliora-accessibility
-    Made by Meliora Novotech Ltd — MIT with visible attribution, see LICENSE. */
+    Made by Meliora (https://melioranovotech.com) — MIT with visible attribution, see LICENSE. */
 /* The button, the panel, and the preference classes set on <html>.
    Colors follow your site's CSS custom properties when they exist (--ink, --surface, --line, --button, --focus…),
    with built-in light defaults otherwise. */
+
+/* The button and the menu keep their layout on sites without a box-sizing reset. */
+.a11y-fab, .a11y-fab *, .a11y-toast, .a11y-panel, .a11y-panel *, .a11y-panel *::before, .a11y-panel *::after { box-sizing: border-box; }
 
 /* Text for screen readers only (kept inside the panel's own class so it never depends on the host site's CSS) */
 .a11y-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ---------- floating button ---------- */
-/* Default: bottom-right. Once dragged, panel.js sets left/top and adds .a11y-moved. */
+/* Default: bottom-right. Once dragged, meliora-a11y.js sets left/top and adds .a11y-moved. */
 .a11y-fab { position: fixed; z-index: 60; right: 1rem; bottom: calc(1rem + var(--meliora-consent-inset, 0px)); } /* lifts above the Meliora Consent banner sheet */
 .a11y-fab.a11y-moved { right: auto; bottom: auto; }
 .a11y-fab[hidden] { display: none; }
@@ -34,8 +37,8 @@
 
 /* ---------- panel ---------- */
 dialog.a11y-panel {
-  position: fixed; margin: 0; padding: 0; inset: auto;
-  bottom: 1rem; width: min(25rem, 100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain;
+  position: fixed; margin: 0; padding: 0; inset: auto; container: a11y-panel / inline-size;
+  bottom: 1rem; width: min(25rem, 100vw - 2rem); max-width: none; max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain;
   border: 1px solid var(--field-border, #8d95ad); border-radius: 1rem;
   background: var(--surface, #fff); color: var(--ink, #15173f);
   box-shadow: none;
@@ -54,7 +57,7 @@ dialog.a11y-panel::backdrop { background: transparent; }  /* no dimming / shadow
 
 .a11y-head {
   position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .5rem;
-  margin: 0 -1.25rem .75rem; padding: .9rem 1rem .9rem 1.25rem; background: var(--surface, #fff); border-bottom: 1px solid var(--line, #d8dfeb);
+  margin: 0 -1.25rem .75rem; padding-block: .9rem; padding-inline: 1.25rem 1rem; background: var(--surface, #fff); border-bottom: 1px solid var(--line, #d8dfeb);
 }
 .a11y-head h2 { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
 .a11y-close {
@@ -65,7 +68,7 @@ dialog.a11y-panel::backdrop { background: transparent; }  /* no dimming / shadow
 
 .a11y-lang { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem .5rem .9rem; }
 .a11y-lang label { font-weight: 500; font-size: 1rem; }
-.a11y-lang select { min-height: 2.5rem; padding: .35rem .6rem; font-size: 1rem; border: 1px solid var(--field-border, #8d95ad); border-radius: .4rem; background: var(--surface, #fff); max-width: 60%; }
+.a11y-lang select { min-height: 2.5rem; padding: .35rem .6rem; font-size: 1rem; border: 1px solid var(--field-border, #8d95ad); border-radius: .4rem; background: var(--surface, #fff); color: var(--ink, #15173f); font-family: inherit; max-width: 60%; }
 
 /* Option rows: icon · label · switch · key */
 .a11y-list { list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--line, #d8dfeb); }
@@ -89,15 +92,16 @@ dialog.a11y-panel::backdrop { background: transparent; }  /* no dimming / shadow
 [aria-pressed="true"] .a11y-switch { background: var(--button, #2557b4); border-color: var(--button, #2557b4); }
 [aria-pressed="true"] .a11y-switch::after { left: calc(100% - .95rem); background: #fff; }
 .a11y-panel[dir="rtl"] .a11y-switch { transform: scaleX(-1); }
-.a11y-note { font-size: .875rem; color: var(--muted, #4a4f68); }
+.a11y-note { font-size: .875rem; color: var(--muted, #4a4f68); text-align: end; }
 .a11y-row[aria-disabled="true"] { cursor: not-allowed; }
 .a11y-row[aria-disabled="true"] .a11y-label { color: var(--muted, #4a4f68); }
 .a11y-chevron { display: grid; color: var(--muted, #4a4f68); transition: transform .15s; }
 [aria-expanded="true"] .a11y-chevron { transform: rotate(180deg); }
 
-/* Text size: − 100% + */
-.a11y-size { grid-template-columns: 1.25rem 1fr auto; }
-.a11y-stepper { display: inline-flex; align-items: center; gap: .25rem; }
+/* Text size: − 100% +. The buttons go to the next line when a long word or a wide font leaves them no room. */
+.a11y-size { display: flex; flex-wrap: wrap; }
+.a11y-size .a11y-label { flex: 1; min-width: min-content; }
+.a11y-stepper { display: inline-flex; align-items: center; gap: .25rem; margin-inline-start: auto; }
 .a11y-stepper button {
   display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0;
   border: 1px solid var(--field-border, #8d95ad); border-radius: 50%; background: var(--surface, #fff); color: var(--ink, #15173f);
@@ -138,16 +142,19 @@ dialog.a11y-panel::backdrop { background: transparent; }  /* no dimming / shadow
   font-size: .9375rem; font-weight: 600; opacity: 0; transform: translateY(.25rem); transition: opacity .15s, transform .15s; pointer-events: none;
 }
 .a11y-toast.show { opacity: 1; transform: none; }
-.a11y-toast:empty { display: none; }
 
 /* ================= preference classes on <html> ================= */
 
-/* 1 — Highlight focus: a much stronger ring than the default 3px outline, shown on every focus
-   (mouse clicks too, not only keyboard), so it is obvious where you are on the page. */
+/* 1 — Highlight focus: a much stronger ring than the default outline, shown on every focus (mouse clicks too, not only
+   keyboard), so it is obvious where you are on the page. Two colors, dark and light: one of them shows on any background. */
 html.a11y-focus :focus, html.a11y-focus :focus-visible {
-  outline: 5px solid var(--ink) !important; outline-offset: 4px !important;
+  outline: 5px solid var(--ink, #15173f) !important; outline-offset: 4px !important; box-shadow: 0 0 0 4px var(--surface, #fff) !important;
 }
-/* …and marks the word under the mouse like a highlighter pen (set by panel.js). Dark text on pale yellow: 14:1. */
+/* A control on which the browser draws no box-shadow (marked by meliora-a11y.js) gets the second color from a filter. */
+html.a11y-focus [data-a11y-ring]:focus {
+  filter: drop-shadow(2px 0 var(--surface, #fff)) drop-shadow(-2px 0 var(--surface, #fff)) drop-shadow(0 2px var(--surface, #fff)) drop-shadow(0 -2px var(--surface, #fff)) !important;
+}
+/* …and marks the word under the mouse like a highlighter pen (set by meliora-a11y.js). Dark text on pale yellow: 14:1. */
 ::highlight(a11y-word) { background-color: #ffe98a; color: #15173f; }
 /* Headings and regions that only receive focus programmatically (skip link, page outline) get it too. */
 html.a11y-focus [tabindex="-1"]:focus { outline-style: solid !important; }
@@ -179,8 +186,11 @@ html.a11y-contrast .a11y-toast { background: #000; border: 2px solid #fff; }
 /* 4 — Stop animations */
 html.a11y-motion-off { scroll-behavior: auto !important; }
 html.a11y-motion-off *, html.a11y-motion-off *::before, html.a11y-motion-off *::after {
-  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  /* Animations jump to their end instead of being removed, so content that fades in is not left invisible. */
+  animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; animation-timeline: auto !important;
+  transition: none !important; scroll-behavior: auto !important;
 }
+html.a11y-motion-off::view-transition-group(*), html.a11y-motion-off::view-transition-old(*), html.a11y-motion-off::view-transition-new(*) { animation: none !important; }
 
 /* 5 — Highlight links & fields: underline every link, give form fields a stronger border */
 html.a11y-links a { text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: .2em !important; }
@@ -191,3 +201,38 @@ html.a11y-links input:not([type="checkbox"]):not([type="radio"]), html.a11y-link
 .a11y-credit a { color: var(--brand, #2557b4); text-decoration: underline; text-underline-offset: .15em; }
 .a11y-actions-single { grid-template-columns: 1fr; }
 .a11y-action-wide { grid-column: 1 / -1; } /* "Cookie settings", shown when Meliora Consent is on the page */
+
+/* Large text on a narrow screen: drop what is only decoration or meant for a keyboard, and give the labels the room. */
+@container a11y-panel (max-width: 17em) {
+  .a11y-panel > div { padding: 0 .75rem .75rem; }
+  .a11y-head { margin: 0 -.75rem .5rem; padding-block: .6rem; padding-inline: .75rem .5rem; }
+  .a11y-lang { flex-wrap: wrap; gap: .25rem .75rem; padding: .25rem .25rem .75rem; }
+  .a11y-lang select { max-width: 100%; }
+  .a11y-row, .a11y-size { gap: .5rem; padding-inline: .25rem; }
+  .a11y-row, .a11y-size { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; }
+  .a11y-kbd { display: none; }
+  .a11y-label, .a11y-size .a11y-label, .a11y-head h2, .a11y-action span, .a11y-outline a { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+  .a11y-stepper { grid-column: 1 / -1; justify-self: center; gap: 0; margin: 0; }
+  .a11y-size-value { min-width: 3.25rem; }
+  .a11y-note { grid-column: 2 / -1; text-align: start; }
+  .a11y-outline, .a11y-panel[dir="rtl"] .a11y-outline { padding: 0; }
+  .a11y-actions { grid-template-columns: 1fr; }
+}
+@container a11y-panel (max-width: 12em) {
+  .a11y-row > svg { display: none; }
+  .a11y-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .a11y-note { grid-column: 1 / -1; }
+}
+
+/* Forced colors (Windows high contrast): the browser paints every background in one color, so the switch and the marked
+   word get system colors of their own. */
+@media (forced-colors: active) {
+  html .a11y-panel .a11y-switch { background: ButtonFace; border-color: ButtonText; }
+  html .a11y-panel .a11y-switch::after { background: ButtonText; }
+  html .a11y-panel [aria-pressed="true"] .a11y-switch { background: Highlight; border-color: Highlight; }
+  html .a11y-panel [aria-pressed="true"] .a11y-switch::after { background: HighlightText; }
+  .a11y-panel [aria-disabled="true"], .a11y-panel [aria-disabled="true"] .a11y-label { color: GrayText; opacity: 1; }
+  ::highlight(a11y-word) { background-color: Highlight; color: HighlightText; }
+}
+
+@media print { .a11y-fab, .a11y-toast { display: none; } }

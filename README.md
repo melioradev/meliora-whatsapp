@@ -142,8 +142,8 @@ The Hebrew strings need a native speaker's review before launch.
 
 ## License
 
-MIT with visible attribution: see [LICENSE](LICENSE). The small "By Meliora" line at the bottom right of the "We're away" dialog ("פיתוח Meliora" in Hebrew), with "Meliora" linking to [melioranovotech.com](https://melioranovotech.com), must stay. A site that sets no business hours never shows that dialog, so it must show the credit somewhere else, such as its footer or accessibility statement.
+MIT with visible attribution: see [LICENSE](LICENSE). The small "Made by Meliora" line at the bottom right of the "We're away" dialog ("פיתוח Meliora" in Hebrew), with "Meliora" linking to [melioranovotech.com](https://melioranovotech.com), must stay. A site that sets no business hours never shows that dialog, so it must show the credit somewhere else, such as its footer or accessibility statement.
 
 Source: [github.com/melioradev/meliora-whatsapp](https://github.com/melioradev/meliora-whatsapp).
 
-Made by [Meliora Novotech Ltd](https://melioranovotech.com).
+Made by [Meliora](https://melioranovotech.com)
